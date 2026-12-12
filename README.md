@@ -1,6 +1,6 @@
 # The A–Z library
 
-A 3D library you can walk through in the browser. It's a long baroque hall with two storeys of bookcases, a gallery balcony, a painted vaulted ceiling and a teal carpet down the middle.
+A 3D library you can walk through in the browser. It's a long baroque hall with two storeys of bookcases, a gallery balcony, a painted vaulted ceiling, flickering candle chandeliers, reading tables with green lamps, antique globes and a teal carpet down the middle.
 
 - **Walk the hall:** scroll, drag, use the arrow keys or tap a letter in the A–Z bar. Letters alternate sides: A on the left, B on the right, and so on.
 - **Search:** filter by title or author. Matching books slide forward on the shelves.
