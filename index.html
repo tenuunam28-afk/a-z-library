@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A–Z library</title>
+<meta name="claude:search" content="A 3D library hall in a grand baroque style: two storeys of wooden bookcases with a gallery balcony, a painted vaulted ceiling, a teal carpet down the middle, chairs and ladders. Scroll, drag or tap a letter to walk down the hall to the A to Z shelves, search by title or author, and reshelve by title or author while books fly to new places. Pinch, Ctrl-scroll or use the zoom buttons to zoom in and look around. Tapping a book pulls it off the shelf and opens it with turning pages.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#160b07;--ink:#fbefe4;--soft:#d9bfae;--acc:#e8b75a;--wine:#7a1b2c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#app{position:fixed;inset:0;touch-action:none;cursor:grab}
+#app.grab{cursor:grabbing}#app.pt{cursor:pointer}
+canvas{display:block}
+#top{position:fixed;top:0;left:0;right:0;padding:16px max(16px,4vw) 36px;background:linear-gradient(180deg,rgba(22,11,7,.92),rgba(22,11,7,.6) 70%,rgba(22,11,7,0));pointer-events:none;z-index:3}
+#top>*{pointer-events:auto}
+h1{font:800 clamp(28px,5vw,44px)/1.05 Fraunces,Georgia,serif;margin:0 0 10px;pointer-events:none!important}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;max-width:640px}
+#q{flex:1 1 200px;font:16px Inter,sans-serif;padding:0 16px;min-height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);color:var(--ink);-webkit-user-select:text;user-select:text}
+#q::placeholder{color:#c9ab98}
+.seg{display:flex;background:rgba(255,255,255,.1);border-radius:12px;padding:3px}
+.seg button,#rc button,#chips button{font:600 15px Inter,sans-serif;border:0;cursor:pointer}
+.seg button{background:none;color:var(--ink);padding:0 14px;min-height:40px;border-radius:9px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#2a1208}
+#chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;max-width:900px}
+#chips button{background:rgba(232,183,90,.16);color:var(--ink);border:1px solid rgba(232,183,90,.5);border-radius:99px;padding:0 14px;min-height:40px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chips p{margin:0;color:var(--soft);font-size:14px}
+button:focus-visible,#q:focus-visible,#az a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#bot{position:fixed;left:0;right:0;bottom:0;z-index:3;padding:28px max(12px,3vw) max(12px,env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(22,11,7,.95),rgba(22,11,7,.7) 70%,rgba(22,11,7,0))}
+#hint{text-align:center;color:var(--soft);font-size:14px;margin:0 0 8px}
+#az{display:flex;overflow-x:auto;scrollbar-width:none;gap:2px;max-width:1240px;margin:auto}
+#az::-webkit-scrollbar{display:none}
+#az a{flex:1 0 42px;min-height:46px;display:grid;place-items:center;color:var(--ink);text-decoration:none;font:700 19px Fraunces,serif;border-radius:10px;transition:background .25s,color .25s,transform .25s}
+#az a.off{color:rgba(255,255,255,.25)}
+#az a.on{background:var(--acc);color:#2a1208;transform:translateY(-3px)}
+#rc{display:none;gap:10px;justify-content:center;flex-wrap:wrap}
+#rc button{min-height:46px;padding:0 20px;border-radius:12px;background:#fbefe4;color:#2a1208}
+#rc button:disabled{opacity:.35;cursor:default}
+#rc #cl{background:var(--acc)}
+body.reading #az,body.reading #hint{display:none}
+body.reading #rc{display:flex}
+body.reading #top{opacity:.25;pointer-events:none}
+body.reading #top *{pointer-events:none}
+#zm{position:fixed;right:max(12px,3vw);top:50%;transform:translateY(-50%);z-index:3;display:flex;flex-direction:column;gap:8px}
+#zm button{width:46px;height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(22,11,7,.72);color:var(--ink);font:700 22px Inter,sans-serif;cursor:pointer;display:grid;place-items:center}
+#zm #z0{font-size:14px}
+#zm button:disabled{opacity:.35;cursor:default}
+#tip{position:fixed;z-index:4;pointer-events:none;background:#fbefe4;color:#2a1208;border-radius:10px;padding:6px 12px;font-size:14px;transform:translate(-50%,-130%);display:none;max-width:260px;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+#tip b{font-family:Fraunces,serif;display:block;font-size:16px}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--soft);z-index:2}
+@media(max-width:600px){#top{padding-bottom:24px}h1{margin-bottom:8px}}
+</style>
+</head>
+<body>
+<div id="load">Building the library…</div>
+<div id="app" aria-label="3D library hall. Use the letter bar, search, or arrow keys to walk between shelves."></div>
+<header id="top">
+ <h1>The A–Z library</h1>
+ <div class="ctl">
+  <input id="q" type="search" placeholder="Search titles or authors" aria-label="Search titles or authors" autocomplete="off">
+  <div class="seg" role="group" aria-label="Shelve books by">
+   <button id="gT" aria-pressed="true">By title</button>
+   <button id="gA" aria-pressed="false">By author</button>
+  </div>
+ </div>
+ <div id="chips" aria-live="polite"></div>
+</header>
+<div id="zm" role="group" aria-label="Zoom"><button id="zi" aria-label="Zoom in">+</button><button id="z0" aria-label="Reset zoom">1×</button><button id="zo" aria-label="Zoom out">−</button></div>
+<div id="tip"></div>
+<footer id="bot">
+ <p id="hint">Scroll or drag to walk · pinch or + − to zoom · tap a book to open it</p>
+ <nav id="az" aria-label="Turn to letter"></nav>
+ <div id="rc">
+  <button id="pv">Previous page</button>
+  <button id="nx">Next page</button>
+  <button id="cl">Put it back</button>
+ </div>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+if(!window.THREE){document.getElementById('load').textContent='The 3D engine could not load. Please reload the page.';}
+else{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const L='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const C=['#c0392b','#1f6f8b','#2e8b57','#8e44ad','#d35400','#2c5e8f','#b0306a','#16a085','#9a5b2a','#3b5bdb','#a61e4d','#6741d9','#e67700','#0b7285'];
+const DATA=[
+["Anna Karenina","Leo Tolstoy",1878,"Novel","A society marriage unravels in imperial Russia, set beside a landowner's search for a life that means something.",["love","society","faith"]],
+["The Adventures of Tom Sawyer","Mark Twain",1876,"Adventure","A restless boy on the Mississippi plays pirate, witnesses a crime and gets lost in a cave.",["childhood","river","mischief"]],
+["Alice's Adventures in Wonderland","Lewis Carroll",1865,"Fantasy","A girl follows a white rabbit underground into a world of riddles, croquet and very odd tea.",["nonsense","growing up","logic"]],
+["Beowulf","Unknown",1000,"Epic poem","A hero crosses the sea to fight a monster, its mother, and at last a dragon.",["heroism","fate","age"]],
+["Bleak House","Charles Dickens",1853,"Novel","An endless lawsuit drags a whole cast of Londoners into fog, debt and mystery.",["law","London","secrets"]],
+["The Call of the Wild","Jack London",1903,"Adventure","A stolen dog is taken to the Yukon gold rush and slowly answers the pull of the wild.",["nature","survival","instinct"]],
+["Crime and Punishment","Fyodor Dostoevsky",1866,"Novel","A poor student commits a murder to prove a theory and is undone by his own conscience.",["guilt","poverty","redemption"]],
+["The Count of Monte Cristo","Alexandre Dumas",1844,"Adventure","A sailor wrongly imprisoned escapes, finds treasure and returns under a new name for revenge.",["revenge","justice","wealth"]],
+["David Copperfield","Charles Dickens",1850,"Novel","A boy grows up through cruelty, kindness and work to find his place as a writer.",["memory","work","family"]],
+["Dracula","Bram Stoker",1897,"Horror","Letters and diaries track a count from Transylvania as he arrives in England.",["fear","modernity","night"]],
+["Don Quixote","Miguel de Cervantes",1605,"Novel","A gentleman who has read too many romances sets out as a knight with his squire, Sancho.",["imagination","friendship","satire"]],
+["Emma","Jane Austen",1815,"Novel","A clever young woman plays matchmaker in her village and keeps misreading hearts, including her own.",["pride","class","love"]],
+["Frankenstein","Mary Shelley",1818,"Gothic","A scientist gives life to a creature, then abandons it, with terrible results for both.",["science","creation","loneliness"]],
+["Great Expectations","Charles Dickens",1861,"Novel","An orphan blacksmith's boy receives a fortune from a hidden benefactor and must learn what it costs.",["ambition","class","loyalty"]],
+["Gulliver's Travels","Jonathan Swift",1726,"Satire","A ship's surgeon visits lands of tiny people, giants, floating islands and wise horses.",["satire","politics","travel"]],
+["Hamlet","William Shakespeare",1603,"Play","A prince is told by his father's ghost to avenge a murder, and cannot decide how.",["doubt","revenge","death"]],
+["Heart of Darkness","Joseph Conrad",1899,"Novella","A steamboat captain travels up an African river to find a trader called Kurtz.",["empire","darkness","power"]],
+["The Iliad","Homer",-750,"Epic poem","In the tenth year of the Trojan War, Achilles' anger sets the fate of heroes on both sides.",["war","honour","grief"]],
+["Ivanhoe","Walter Scott",1819,"Historical","A knight returns from the crusades to a divided England of tournaments and outlaws.",["chivalry","loyalty","England"]],
+["Jane Eyre","Charlotte Brontë",1847,"Novel","An orphan becomes a governess at Thornfield Hall and refuses to give up her independence.",["independence","love","faith"]],
+["The Jungle Book","Rudyard Kipling",1894,"Stories","A boy raised by wolves learns the law of the jungle from a bear and a panther.",["nature","belonging","law"]],
+["Kidnapped","Robert Louis Stevenson",1886,"Adventure","A young heir is sold onto a ship and flees across the Scottish Highlands with a Jacobite.",["friendship","Scotland","escape"]],
+["King Lear","William Shakespeare",1606,"Play","An old king divides his kingdom by flattery and loses everything that was true.",["pride","family","madness"]],
+["Little Women","Louisa May Alcott",1868,"Novel","Four sisters grow up in New England while their father is away at war.",["sisterhood","work","home"]],
+["Les Misérables","Victor Hugo",1862,"Novel","A freed convict tries to live honestly while a policeman hunts him through decades of French history.",["mercy","justice","revolution"]],
+["Moby-Dick","Herman Melville",1851,"Novel","A whaling captain chases the white whale that took his leg, and drags his crew with him.",["obsession","sea","fate"]],
+["Middlemarch","George Eliot",1872,"Novel","The hopes and marriages of a provincial English town, told with great sympathy.",["ambition","marriage","reform"]],
+["Northanger Abbey","Jane Austen",1817,"Novel","A young reader of gothic novels visits an abbey and imagines dark secrets everywhere.",["reading","growing up","humour"]],
+["The Odyssey","Homer",-725,"Epic poem","After Troy, Odysseus spends ten years trying to sail home to his wife and son.",["home","cunning","journey"]],
+["Oliver Twist","Charles Dickens",1838,"Novel","An orphan escapes the workhouse and falls in with a gang of London pickpockets.",["poverty","crime","innocence"]],
+["Pride and Prejudice","Jane Austen",1813,"Novel","Elizabeth Bennet and Mr Darcy misjudge each other until they learn to look again.",["pride","marriage","class"]],
+["The Picture of Dorian Gray","Oscar Wilde",1890,"Novel","A young man stays beautiful while his portrait ages and records every sin.",["beauty","art","vanity"]],
+["Peter Pan","J. M. Barrie",1911,"Fantasy","A boy who won't grow up takes three children to Neverland, home of pirates and mermaids.",["childhood","adventure","time"]],
+["The Quest of the Silver Fleece","W. E. B. Du Bois",1911,"Novel","Two young people in the cotton South fight for land, schooling and their own futures.",["justice","education","land"]],
+["Robinson Crusoe","Daniel Defoe",1719,"Adventure","A castaway builds a life alone on an island for twenty-eight years.",["survival","faith","solitude"]],
+["Romeo and Juliet","William Shakespeare",1597,"Play","Two young lovers from feuding families in Verona meet a tragic end.",["love","feud","youth"]],
+["The Scarlet Letter","Nathaniel Hawthorne",1850,"Novel","A woman in Puritan Boston is made to wear a red A, and keeps her secret.",["sin","shame","strength"]],
+["Sense and Sensibility","Jane Austen",1811,"Novel","Two sisters, one sensible and one passionate, face love and loss after their father dies.",["family","love","money"]],
+["The Secret Garden","Frances Hodgson Burnett",1911,"Children's","A lonely girl finds a locked garden and brings it, and her sickly cousin, back to life.",["healing","nature","friendship"]],
+["Treasure Island","Robert Louis Stevenson",1883,"Adventure","A boy finds a pirate's map and sails with a crew that includes a one-legged cook.",["pirates","greed","courage"]],
+["The Time Machine","H. G. Wells",1895,"Science fiction","An inventor travels far into the future and finds humanity split in two.",["time","class","future"]],
+["Uncle Tom's Cabin","Harriet Beecher Stowe",1852,"Novel","The lives of enslaved people in America, written to move readers against slavery.",["slavery","faith","freedom"]],
+["Utopia","Thomas More",1516,"Philosophy","A traveller describes an island where property is shared and laws are few.",["society","ideals","politics"]],
+["Vanity Fair","William Makepeace Thackeray",1848,"Novel","Clever Becky Sharp climbs through English society during the Napoleonic wars.",["ambition","society","satire"]],
+["War and Peace","Leo Tolstoy",1869,"Novel","Russian families live through Napoleon's invasion, from ballrooms to battlefields.",["war","history","love"]],
+["Wuthering Heights","Emily Brontë",1847,"Novel","A wild love between Catherine and Heathcliff haunts two families on the Yorkshire moors.",["passion","revenge","moors"]],
+["The Wonderful Wizard of Oz","L. Frank Baum",1900,"Fantasy","A Kansas girl is carried by a cyclone to Oz and follows the yellow brick road.",["home","courage","friendship"]],
+["The Xenia of Martial","Martial",85,"Poetry","Short Roman verses written as gift tags for presents at the winter festival.",["gifts","wit","Rome"]],
+["The Yellow Wallpaper","Charlotte Perkins Gilman",1892,"Short story","A woman confined to a room for a rest cure begins to see shapes in the wallpaper.",["confinement","mind","freedom"]],
+["Yeast","Charles Kingsley",1848,"Novel","A young squire questions the faith and politics of his time in rural England.",["reform","faith","class"]],
+["Zadig","Voltaire",1747,"Philosophical tale","A wise young man in ancient Babylon meets fortune and misfortune in turn.",["fate","wisdom","satire"]]
+];
+const sortT=t=>t.replace(/^(The|A|An) /,'');
+const sur=a=>{const p=a.split(' ');return p[p.length-1]};
+const yr=y=>y<0?(-y)+' BC':y<1000?'c. '+y+' AD':String(y);
+
+/* ---------- scene: a long baroque hall ---------- */
+const N=26,SEC=1.2,WALL=2.7,DEP=.9,FRONT=WALL-DEP,CY=1.25,SHELF=[-1.15,0.2,1.55],HALF=.5,KMIN=-4,KMAX=30,Z0=-KMIN*SEC+1.4,Z1=-KMAX*SEC-1.4,LEN=Z0-Z1,MID=(Z0+Z1)/2;
+const app=$('#app');
+const R=new THREE.WebGLRenderer({antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=THREE.sRGBEncoding;
+app.appendChild(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color('#2b170c');S.fog=new THREE.Fog('#3a2414',9,34);
+const cam=new THREE.PerspectiveCamera(72,1,0.05,60);S.add(cam);
+S.add(new THREE.AmbientLight(0xffe2bf,.42));
+S.add(new THREE.HemisphereLight(0xfff2dc,0x3a2010,.5));
+for(let z=Z0-4;z>Z1;z-=8){const l=new THREE.PointLight(0xffcf8f,.95,13);l.position.set(0,4.6,z);S.add(l)}
+const fill=new THREE.PointLight(0xfff1dc,.6,6);cam.add(fill);
+const ANI=R.capabilities.getMaxAnisotropy();
+const up=new THREE.Vector3(0,1,0);
+const basis=(x,y,z)=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));
+const tex=(cv,a)=>{const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;if(a)t.anisotropy=ANI;return t};
+const mk=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return c};
+const shade=(hex,k)=>{const c=new THREE.Color(hex);c.multiplyScalar(k);return '#'+c.getHexString()};
+const lin=h=>new THREE.Color(h).convertSRGBToLinear();
+function wrap(x,t,X,Y,mw,lh,max=99){const w=t.split(' ');let l='',n=0;for(const s of w){const tt=l?l+' '+s:s;if(x.measureText(tt).width>mw&&l){x.fillText(l,X,Y);Y+=lh;l=s;if(++n>=max)return Y}else l=tt}if(l){x.fillText(l,X,Y);Y+=lh}return Y}
+const rep=(t,a,b)=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(a,b);return t};
+const sideOf=i=>i%2?1:-1;                       // A on the left, B on the right, …
+const secZ=k=>-k*SEC;
+const frame3=side=>{const d=new THREE.Vector3(side,0,0),tg=new THREE.Vector3(0,0,side);return{d,tg,q:basis(d,up,tg)}};
+
+const woodTex=tex(mk(256,256,(x,w,h)=>{x.fillStyle='#7a4422';x.fillRect(0,0,w,h);for(let i=0;i<70;i++){x.strokeStyle=`rgba(${30+i%3*10},12,4,${.08+(i%5)*.03})`;x.lineWidth=1+i%3;x.beginPath();const y=(i*37)%h;x.moveTo(0,y);x.bezierCurveTo(w*.3,y+6,w*.6,y-6,w,y+3);x.stroke()}}));
+const woodM=new THREE.MeshStandardMaterial({map:woodTex,roughness:.6});
+const darkM=new THREE.MeshStandardMaterial({color:lin('#2a150b'),roughness:.9});
+const goldM=new THREE.MeshStandardMaterial({color:lin('#c99a45'),metalness:.6,roughness:.35});
+const box1=new THREE.BoxGeometry(1,1,1);
+const m4=new THREE.Matrix4(),sc=new THREE.Vector3(),V=new THREE.Vector3(),Qi=new THREE.Quaternion();
+const inst=(mat,n)=>{const m=new THREE.InstancedMesh(box1,mat,n);m.count=0;S.add(m);return m};
+const put=(im,x,y,z,sx,sy,sz,q)=>{m4.compose(V.set(x,y,z),q||Qi.identity(),sc.set(sx,sy,sz));im.setMatrixAt(im.count++,m4)};
+
+/* lower bookcases, pilasters, gallery, upper bookcases */
+const boards=inst(woodM,1200),backs=inst(darkM,200),gold=inst(goldM,600),balus=inst(woodM,600);
+for(const side of [-1,1]){
+ const X=v=>side*v;
+ for(let k=KMIN;k<=KMAX;k++){const z=secZ(k);
+  [...SHELF,-1.28].forEach(y=>put(boards,X(WALL-DEP/2),y-.03,z,DEP,.06,SEC));
+  put(boards,X(FRONT+.04),3.0,z,.08,.38,SEC);                                  // crown fascia
+  put(boards,X(FRONT+.02),1.0,z+SEC/2,.14,4.6,.14);                            // pilaster
+  put(gold,X(FRONT-.04),2.72,z+SEC/2,.16,.16,.18);put(gold,X(FRONT-.04),-1.2,z+SEC/2,.16,.12,.18);
+  put(boards,X(WALL-.3),4.5,z+SEC/2,.6,2.5,.08);                               // upper divider
+  for(let b=0;b<6;b++)put(balus,X(1.8),3.72,z+b*SEC/6,.05,.72,.05);           // balusters
+ }
+ put(backs,X(WALL+.03),2.2,MID,.06,7.2,LEN);
+ [3.27,4.15,5.0,5.72].forEach(y=>put(boards,X(WALL-.3),y,MID,.6,.05,LEN));     // upper shelves
+ put(boards,X(2.25),3.24,MID,.95,.1,LEN);                                       // gallery floor
+ put(woodM===woodM?boards:boards,X(1.8),4.12,MID,.09,.08,LEN);                  // hand rail
+ put(boards,X(1.8),3.33,MID,.07,.07,LEN);
+ put(gold,X(1.77),3.16,MID,.04,.05,LEN);
+}
+[boards,backs,gold,balus].forEach(m=>m.instanceMatrix.needsUpdate=true);
+
+/* upper-level books (static) */
+const FC=['#4a2c1f','#2f3b2a','#5a1f24','#22304a','#6b4a2b','#3d2a3f','#5c4a2e','#1f3a3a','#7a5a32'];
+function rnd(s){return()=>{s=(s*16807)%2147483647;return s/2147483647}}
+const upper=new THREE.InstancedMesh(box1,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.75}),5200);upper.count=0;S.add(upper);
+{const r=rnd(7);for(const side of [-1,1]){const {d,tg,q}=frame3(side);
+ for(let k=KMIN;k<=KMAX;k++)[3.3,4.18,5.03].forEach(y=>{let x=-.55;while(x<.5){const T=.05+r()*.06,H=.5+r()*.26,W=.42;
+  m4.compose(V.set(side*(WALL-W/2-.02),y+H/2,secZ(k)).addScaledVector(tg,x+T/2),q,sc.set(W,H,T));upper.setMatrixAt(upper.count,m4);upper.setColorAt(upper.count++,lin(FC[Math.floor(r()*FC.length)]));x+=T+.003}})}}
+
+/* floor, carpet, vault, end walls */
+const marble=tex(mk(256,256,(x,w,h)=>{x.fillStyle='#d9cdb8';x.fillRect(0,0,w,h);x.fillStyle='#a89a84';x.beginPath();x.moveTo(w/2,0);x.lineTo(w,h/2);x.lineTo(w/2,h);x.lineTo(0,h/2);x.fill();x.fillStyle='#e9e0cf';x.beginPath();x.moveTo(w/2,30);x.lineTo(w-30,h/2);x.lineTo(w/2,h-30);x.lineTo(30,h/2);x.fill();x.strokeStyle='rgba(80,60,40,.25)';x.strokeRect(0,0,w,h)}),1);
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(WALL*2,LEN),new THREE.MeshStandardMaterial({map:rep(marble,4,LEN/1.4),roughness:.35}));fl.rotation.x=-Math.PI/2;fl.position.set(0,-1.31,MID);S.add(fl);
+const carpet=tex(mk(128,256,(x,w,h)=>{x.fillStyle='#1f6b68';x.fillRect(0,0,w,h);x.fillStyle='#164f4d';x.fillRect(0,0,10,h);x.fillRect(w-10,0,10,h);x.fillStyle='#3a8f87';x.fillRect(14,0,3,h);x.fillRect(w-17,0,3,h);for(let i=0;i<400;i++){x.fillStyle=`rgba(0,0,0,${Math.random()*.06})`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}}));
+const cp=new THREE.Mesh(new THREE.PlaneGeometry(1.8,LEN),new THREE.MeshStandardMaterial({map:rep(carpet,1,LEN/2),roughness:1}));cp.rotation.x=-Math.PI/2;cp.position.set(0,-1.295,MID);S.add(cp);
+
+function fresco(){return mk(1024,1024,(x,w,h)=>{
+ const g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'#8a6a3a');g.addColorStop(.18,'#d9c08a');g.addColorStop(.5,'#b9cbd3');g.addColorStop(.82,'#d9c08a');g.addColorStop(1,'#8a6a3a');x.fillStyle=g;x.fillRect(0,0,w,h);
+ const r=rnd(42);
+ for(let i=0;i<70;i++){const cx=w*.2+r()*w*.6,cy=r()*h,rad=30+r()*90,cg=x.createRadialGradient(cx,cy,0,cx,cy,rad);cg.addColorStop(0,'rgba(255,250,238,.85)');cg.addColorStop(1,'rgba(255,250,238,0)');x.fillStyle=cg;x.fillRect(cx-rad,cy-rad,rad*2,rad*2)}
+ const fig=['#a2432f','#3c5b86','#c68b3a','#6f7f45','#f1e3c6'];
+ for(let i=0;i<26;i++){const cx=w*.22+r()*w*.56,cy=r()*h,s=14+r()*20;x.fillStyle=fig[i%5];x.beginPath();x.ellipse(cx,cy,s*.55,s*1.3,r()*2-1,0,7);x.fill();x.fillStyle='#e9c7a3';x.beginPath();x.arc(cx+(r()-.5)*6,cy-s*1.3,s*.35,0,7);x.fill();x.fillStyle=fig[(i+2)%5];x.beginPath();x.ellipse(cx+s*.6,cy+s*.2,s*.9,s*.35,r(),0,7);x.fill()}
+ x.fillStyle='#7a5524';x.fillRect(0,0,w*.12,h);x.fillRect(w*.88,0,w*.12,h);
+ x.strokeStyle='#e3b860';x.lineWidth=12;[w*.12,w*.88].forEach(X=>{x.beginPath();x.moveTo(X,0);x.lineTo(X,h);x.stroke()});
+ x.lineWidth=16;x.beginPath();x.moveTo(0,8);x.lineTo(w,8);x.stroke();
+ x.fillStyle='#e3b860';for(let y=60;y<h;y+=120){[w*.06,w*.94].forEach(X=>{x.beginPath();x.ellipse(X,y,22,40,0,0,7);x.fill()})}})}
+const vault=new THREE.Mesh(new THREE.CylinderGeometry(WALL,WALL,LEN,40,1,true,Math.PI/2,Math.PI),new THREE.MeshStandardMaterial({map:rep(tex(fresco(),1),1,LEN/7),side:THREE.BackSide,roughness:.9,emissive:lin('#3a2a18'),emissiveIntensity:.6}));
+vault.rotation.x=Math.PI/2;vault.position.set(0,5.75,MID);S.add(vault);
+function endWall(){return mk(512,1024,(x,w,h)=>{
+ x.fillStyle='#4a2a16';x.fillRect(0,0,w,h);
+ const r=rnd(3);for(let s=0;s<2;s++){const X0=s?w*.66:0,X1=s?w:w*.34;for(let y=h*.98;y>h*.12;y-=h*.085){let x0=X0+8;while(x0<X1-8){const t=5+r()*7;x.fillStyle=FC[Math.floor(r()*FC.length)];x.fillRect(x0,y-h*.07*(.7+r()*.3),t,h*.07*(.7+r()*.3));x0+=t+1}x.fillStyle='#6b3d1f';x.fillRect(X0,y,X1-X0,6)}}
+ x.fillStyle='#6b3d1f';x.fillRect(0,h*.47,w,22);x.fillStyle='#c99a45';x.fillRect(0,h*.47+22,w,5);
+ const g=x.createLinearGradient(0,h*.6,0,h);g.addColorStop(0,'#f6d9a0');g.addColorStop(1,'#b8874a');x.fillStyle='#2a150b';x.beginPath();x.moveTo(w*.34,h);x.lineTo(w*.34,h*.68);x.arc(w/2,h*.68,w*.16,Math.PI,0);x.lineTo(w*.66,h);x.fill();
+ x.fillStyle=g;x.beginPath();x.moveTo(w*.38,h);x.lineTo(w*.38,h*.7);x.arc(w/2,h*.7,w*.12,Math.PI,0);x.lineTo(w*.62,h);x.fill();
+ x.fillStyle='#eee5d4';x.beginPath();x.ellipse(w/2,h*.36,w*.045,h*.075,0,0,7);x.fill();x.beginPath();x.arc(w/2,h*.27,w*.03,0,7);x.fill();x.fillRect(w*.44,h*.43,w*.12,h*.035);
+ x.fillStyle='#c99a45';x.fillRect(w*.4,h*.455,w*.2,8)})}
+const ewT=tex(endWall(),1);
+[[Z1,0],[Z0,Math.PI]].forEach(([z,ry])=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(WALL*2,8.6),new THREE.MeshStandardMaterial({map:ewT,roughness:.8}));m.position.set(0,3.0,z);m.rotation.y=ry;S.add(m)});
+
+/* chairs and ladders */
+function chair(){const g=new THREE.Group(),seat=new THREE.MeshStandardMaterial({color:lin('#1f5f5c'),roughness:.9});
+ const b=(sx,sy,sz,x,y,z,m)=>{const o=new THREE.Mesh(box1,m||woodM);o.scale.set(sx,sy,sz);o.position.set(x,y,z);g.add(o)};
+ [[-.19,-.19],[.19,-.19],[-.19,.19],[.19,.19]].forEach(([x,z])=>b(.045,.48,.045,x,-1.06,z));b(.46,.07,.46,0,-.8,0,seat);b(.46,.62,.05,0,-.45,.2,seat);b(.5,.06,.06,0,-.12,.21);return g}
+for(let z=Z0-6;z>Z1+3;z-=5.4)for(const side of [-1,1]){const c=chair();c.position.set(side*1.3,0,z+(side>0?2.4:0));c.rotation.y=side*Math.PI/2+(side>0?.25:-.2);S.add(c)}
+function ladder(){const g=new THREE.Group();[-.22,.22].forEach(z=>{const o=new THREE.Mesh(box1,woodM);o.scale.set(.06,4.1,.06);o.position.set(0,0,z);g.add(o)});for(let y=-1.8;y<2;y+=.32){const o=new THREE.Mesh(box1,woodM);o.scale.set(.04,.04,.44);o.position.y=y;g.add(o)}return g}
+[[-1,3],[1,10],[-1,17],[1,24]].forEach(([side,k])=>{const l=ladder();l.position.set(side*(FRONT-.35),.72,secZ(k)+SEC/2);l.rotation.z=side*-.17;S.add(l)});
+
+/* letter plaques (after fonts load) */
+function decor(){L.forEach((l,i)=>{const side=sideOf(i),{d,tg}=frame3(side);
+ const cv=mk(256,256,(x,w,h)=>{x.fillStyle='#2a140b';x.fillRect(0,0,w,h);x.strokeStyle='#e8b75a';x.lineWidth=10;x.strokeRect(14,14,w-28,h-28);x.lineWidth=3;x.strokeRect(30,30,w-60,h-60);x.fillStyle='#f2c66d';x.font='800 150px Fraunces, Georgia, serif';x.textAlign='center';x.textBaseline='middle';x.fillText(l,w/2,h/2+10)});
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(.34,.34),new THREE.MeshStandardMaterial({map:tex(cv),roughness:.45,metalness:.2}));
+ m.position.set(side*(FRONT-.01),3.0,secZ(i));m.quaternion.copy(basis(tg,up,d.clone().negate()));S.add(m)})}
+
+/* lower-shelf decor books */
+const fillers=new THREE.InstancedMesh(box1,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.75}),4000);
+fillers.setColorAt(0,new THREE.Color());fillers.count=0;S.add(fillers);
+
+/* ---------- books ---------- */
+function spineCv(b){return mk(96,Math.round(96*b.H/b.T),(x,w,h)=>{
+ x.fillStyle=b.c;x.fillRect(0,0,w,h);const g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'rgba(0,0,0,.35)');g.addColorStop(.35,'rgba(255,255,255,.12)');g.addColorStop(1,'rgba(0,0,0,.3)');x.fillStyle=g;x.fillRect(0,0,w,h);
+ x.fillStyle='#f2c66d';[30,44,h-44,h-30].forEach(y=>x.fillRect(0,y,w,6));
+ x.save();x.translate(w/2,0);x.rotate(Math.PI/2);x.textBaseline='middle';x.fillStyle='#fff6e6';
+ let fs=Math.min(46,w*.5);x.font=`800 ${fs}px Fraunces, Georgia, serif`;const room=h-170;
+ while(x.measureText(b.t).width>room&&fs>20){fs-=2;x.font=`800 ${fs}px Fraunces, Georgia, serif`}
+ let t=b.t;while(x.measureText(t).width>room)t=t.slice(0,-2);if(t!==b.t)t=t.trim()+'…';
+ x.fillText(t,70,0);x.restore();
+ x.fillStyle='#f2c66d';x.font='800 34px Fraunces, Georgia, serif';x.textAlign='center';x.textBaseline='middle';x.fillText(sur(b.a)[0],w/2,h-80+4)})}
+function coverCv(b){return mk(512,Math.round(512*b.H/b.W),(x,w,h)=>{
+ x.fillStyle=b.c;x.fillRect(0,0,w,h);const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'rgba(255,255,255,.14)');g.addColorStop(1,'rgba(0,0,0,.3)');x.fillStyle=g;x.fillRect(0,0,w,h);
+ x.fillStyle='rgba(0,0,0,.25)';x.fillRect(0,0,26,h);
+ x.strokeStyle='#f2c66d';x.lineWidth=5;x.strokeRect(52,34,w-86,h-68);x.lineWidth=2;x.strokeRect(64,46,w-110,h-92);
+ x.fillStyle='#fff6e6';x.textAlign='center';x.font='800 50px Fraunces, Georgia, serif';
+ let y=wrap(x,b.t,w/2+12,h*.28,w-170,58,4);
+ x.fillStyle='#f2c66d';x.fillRect(w/2-30+12,y,60,4);
+ x.fillStyle='#fff6e6';x.font='600 28px Inter, sans-serif';x.fillText(b.a,w/2+12,y+56);
+ x.font='700 26px Fraunces, Georgia, serif';x.fillStyle='#f2c66d';x.fillText('The A–Z library',w/2+12,h-80)})}
+const edgeCv=mk(64,256,(x,w,h)=>{x.fillStyle='#efe3cc';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=3){x.fillStyle=`rgba(120,90,60,${.08+(i%7)*.015})`;x.fillRect(i,0,1,h)}});
+const edgeT=tex(edgeCv);
+
+const books=DATA.map((r,i)=>{
+ const b={t:r[0],a:r[1],y:r[2],ge:r[3],d:r[4],k:r[5],c:C[i%C.length],id:i,
+  T:.12+(i*37%9)*.011,H:.9+(i*53%7)*.04,W:.56+(i*29%5)*.025,out:0,outT:0,fly:0,shift:0,match:true,delay:0};
+ b.mats=[new THREE.MeshStandardMaterial({map:edgeT,roughness:.9}),new THREE.MeshStandardMaterial({map:tex(spineCv(b),1),roughness:.55}),
+  new THREE.MeshStandardMaterial({map:edgeT,roughness:.9}),new THREE.MeshStandardMaterial({map:edgeT,roughness:.9}),
+  new THREE.MeshStandardMaterial({map:tex(coverCv(b),1),roughness:.55}),new THREE.MeshStandardMaterial({color:new THREE.Color(b.c).convertSRGBToLinear(),roughness:.6})];
+ b.g=new THREE.Group();b.box=new THREE.Mesh(new THREE.BoxGeometry(b.W,b.H,b.T),b.mats);b.box.userData.b=b;b.g.add(b.box);S.add(b.g);
+ b.curP=new THREE.Vector3();b.curQ=new THREE.Quaternion();b.homeP=new THREE.Vector3();b.homeQ=new THREE.Quaternion();
+ return b;
+});
+const hits=books.map(b=>b.box);
+
+/* layout */
+let by='t';try{by=localStorage.getItem('lib3d-by')||'t'}catch(e){}
+const key=b=>(by==='t'?sortT(b.t):sur(b.a)).toUpperCase().normalize('NFD')[0];
+let bays={};
+function layout(first){
+ bays={};
+ const list=books.slice().sort((x,y)=>by==='t'?sortT(x.t).localeCompare(sortT(y.t)):sur(x.a).localeCompare(sur(y.a))||x.t.localeCompare(y.t));
+ list.forEach(b=>(bays[key(b)]=bays[key(b)]||[]).push(b));
+ let fi=0;const now=performance.now();
+ for(let k=KMIN;k<=KMAX;k++)for(const side of [-1,1]){
+  const {d,tg,q}=frame3(side),z=secZ(k),isL=k>=0&&k<N&&sideOf(k)===side,base=V.clone();
+  const C0=new THREE.Vector3(side*WALL,0,z),cur=[-HALF,-HALF,-HALF];let s=1;
+  if(isL)(bays[L[k]]||[]).forEach((b,j)=>{
+   if(cur[s]+b.T>HALF)s=s===1?2:0;
+   const x=cur[s]+b.T/2;cur[s]+=b.T+.004;
+   b.bay=k;b.dir=d;b.homeQ.copy(q);
+   b.homeP.copy(C0).addScaledVector(d,-(b.W/2+.02)).addScaledVector(tg,x).setY(SHELF[s]+b.H/2);
+   b.delay=first?0:now+j*90+Math.abs(k-p)*70;
+   if(first){b.curP.copy(b.homeP);b.curQ.copy(q)}
+  });
+  const r=rnd((k+10)*97+(side>0?13:5));
+  [0,1,2].forEach(n=>{let x=cur[n]+(cur[n]>-HALF?.05:0);const stop=isL&&n?HALF-r()*.3:HALF;
+   while(x<stop-.06){const T=.07+r()*.08,H=.72+r()*.32,W=.5+r()*.12;if(x+T>stop)break;
+    m4.compose(V.copy(C0).addScaledVector(d,-(W/2+.02)).addScaledVector(tg,x+T/2).setY(SHELF[n]+H/2),q,sc.set(W,H,T));
+    fillers.setMatrixAt(fi,m4);fillers.setColorAt(fi,lin(FC[Math.floor(r()*FC.length)]));fi++;x+=T+.003}
+  });
+ }
+ fillers.count=fi;fillers.instanceMatrix.needsUpdate=true;fillers.instanceColor.needsUpdate=true;
+}
+
+/* ---------- camera state: walking down the hall ---------- */
+let p=RM?0:-4.5,pT=0,snapT=0,zoom=1,zoomT=1,panX=0,panY=0,pinch=null;const pts=new Map();
+const ZMIN=.8,ZMAX=4,setZoom=z=>{zoomT=Math.max(ZMIN,Math.min(ZMAX,z));$('#z0').textContent=(Math.round(zoomT*10)/10)+'×';$('#zi').disabled=zoomT>=ZMAX;$('#zo').disabled=zoomT<=ZMIN};
+const turnTo=i=>{pT=Math.max(0,Math.min(N-1,i))};
+const curBay=()=>Math.max(0,Math.min(N-1,Math.round(p)));
+
+/* ---------- UI ---------- */
+let q='';
+function hasMatch(b){return!q||b.t.toLowerCase().includes(q)||b.a.toLowerCase().includes(q)}
+function drawBar(){$('#az').innerHTML=L.map((l,i)=>{const n=(bays[l]||[]).filter(hasMatch).length;return`<a href="#" data-i="${i}" class="${n?'':'off'}" aria-label="${l}, ${n} book${n===1?'':'s'}">${l}</a>`}).join('');lastOn=-1}
+let lastOn=-1;
+function markBar(){const c=curBay();if(c===lastOn)return;lastOn=c;document.querySelectorAll('#az a').forEach((a,i)=>a.classList.toggle('on',i===c));const on=document.querySelector('#az a.on');if(on)on.scrollIntoView({block:'nearest',inline:'center',behavior:RM?'auto':'smooth'})}
+function search(){
+ const ms=books.filter(b=>(b.match=hasMatch(b)));
+ books.forEach(b=>{b.outT=q&&b.match?.22:0;const k=b.match?1:.28;b.mats.forEach(m=>m.color.setScalar(k));b.mats[5].color.set(b.c).convertSRGBToLinear().multiplyScalar(k)});
+ drawBar();
+ const ch=$('#chips');
+ if(!q){ch.innerHTML='';return}
+ if(!ms.length){ch.innerHTML='<p>No books match. Try another word.</p>';return}
+ const srt=ms.slice().sort((x,y)=>x.bay-y.bay);
+ ch.innerHTML=srt.slice(0,6).map(b=>`<button data-id="${b.id}">${esc(b.t)}</button>`).join('')+(ms.length>6?`<p style="align-self:center">+${ms.length-6} more glowing on the shelves</p>`:'');
+ turnTo(srt[0].bay);
+}
+$('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();search()});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const bk=books[b.dataset.id];turnTo(bk.bay);setTimeout(()=>openBook(bk),RM?0:650)});
+$('#az').addEventListener('click',e=>{e.preventDefault();const a=e.target.closest('a');if(a)turnTo(+a.dataset.i)});
+function setBy(v){if(v===by||reading)return;by=v;try{localStorage.setItem('lib3d-by',v)}catch(e){}$('#gT').setAttribute('aria-pressed',by==='t');$('#gA').setAttribute('aria-pressed',by==='a');layout(false);search()}
+$('#zi').onclick=()=>setZoom(zoomT*1.4);$('#zo').onclick=()=>setZoom(zoomT/1.4);$('#z0').onclick=()=>setZoom(1);
+$('#gT').onclick=()=>setBy('t');$('#gA').onclick=()=>setBy('a');
+$('#gT').setAttribute('aria-pressed',by==='t');$('#gA').setAttribute('aria-pressed',by==='a');
+
+/* ---------- tweens ---------- */
+const tws=[];const ease=e=>e<.5?4*e*e*e:1-((-2*e+2)**3)/2;
+const tw=(o,p,to,dur)=>new Promise(res=>tws.push({o,p,from:o[p],to,t0:performance.now(),dur:RM?1:dur,res}));
+const wait=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
+
+/* ---------- reader ---------- */
+const veil=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshBasicMaterial({color:0x0c0503,transparent:true,opacity:0,depthWrite:false}));veil.visible=false;cam.add(veil);
+let reading=null,step=0,busy=false;
+function pageCv(b,side,draw){return mk(512,Math.round(512*b.H/b.W),(x,w,h)=>{
+ x.fillStyle='#fbf5ea';x.fillRect(0,0,w,h);const g=side==='r'?x.createLinearGradient(0,0,60,0):x.createLinearGradient(w,0,w-60,0);g.addColorStop(0,'rgba(90,60,30,.28)');g.addColorStop(1,'rgba(90,60,30,0)');x.fillStyle=g;x.fillRect(0,0,w,h);
+ x.fillStyle='#2b1d16';x.textBaseline='alphabetic';draw(x,w,h)})}
+const head=(x,t,y)=>{x.fillStyle='#7a1b2c';x.font='800 40px Fraunces, Georgia, serif';x.textAlign='left';x.fillText(t,56,y);x.fillStyle='#e8b75a';x.fillRect(56,y+16,50,4);x.fillStyle='#2b1d16'};
+const pn=(x,w,h,n)=>{x.fillStyle='#9a8576';x.font='22px Inter, sans-serif';x.textAlign='center';x.fillText(n,w/2,h-34)};
+function buildArt(b){
+ const {W,H,T}=b,cov=.018,g=new THREE.Group(),shelfCode=key(b)+'-'+String(100+b.id*7).slice(-3);
+ const P=[
+  pageCv(b,'r',(x,w,h)=>{x.textAlign='center';x.fillStyle='#7a1b2c';x.font='800 46px Fraunces, Georgia, serif';let y=wrap(x,b.t,w/2,h*.3,w-120,54,4);x.fillStyle='#e8b75a';x.fillRect(w/2-30,y,60,4);x.fillStyle='#2b1d16';x.font='600 34px Inter, sans-serif';x.fillText(b.a,w/2,y+64);x.fillStyle='#7d6a5c';x.font='30px Inter, sans-serif';x.fillText(b.ge+' · '+yr(b.y),w/2,y+102);pn(x,w,h,'1')}),
+  pageCv(b,'l',(x,w,h)=>{head(x,'The story',110);x.font='36px Inter, sans-serif';wrap(x,b.d,56,200,w-112,52);pn(x,w,h,'2')}),
+  pageCv(b,'r',(x,w,h)=>{head(x,'Themes',110);let X=56,Y=170;x.font='600 32px Inter, sans-serif';b.k.forEach(k=>{const tw=x.measureText(k).width+40;if(X+tw>w-56){X=56;Y+=64}x.fillStyle='#f1e1c4';x.beginPath();x.roundRect?x.roundRect(X,Y,tw,56,28):x.rect(X,Y,tw,56);x.fill();x.fillStyle='#2b1d16';x.textAlign='left';x.fillText(k,X+20,Y+39);X+=tw+12});x.font='32px Inter, sans-serif';x.fillStyle='#2b1d16';wrap(x,`Shelved in bay ${key(b)}, ${by==='t'?'by title':'by author'}.`,56,Y+120,w-112,40);pn(x,w,h,'3')}),
+  pageCv(b,'l',(x,w,h)=>{head(x,'Shelf card',110);x.font='29px Inter, sans-serif';[['Author',b.a],['Published',yr(b.y)],['Kind',b.ge],['Shelf',shelfCode],['Status','On the shelf']].forEach(([k,v],i)=>{const y=190+i*66;x.fillStyle='#9a8576';x.textAlign='left';x.fillText(k,56,y);x.fillStyle='#2b1d16';x.font='600 29px Inter, sans-serif';wrap(x,v,210,y,w-266,32,1);x.font='29px Inter, sans-serif';x.fillStyle='#e6d6bd';x.fillRect(56,y+22,w-112,2)});pn(x,w,h,'4')}),
+  pageCv(b,'r',(x,w,h)=>{x.textAlign='center';x.fillStyle='#7a1b2c';x.font='800 56px Fraunces, Georgia, serif';x.fillText('The end',w/2,h*.42);x.fillStyle='#2b1d16';x.font='32px Inter, sans-serif';wrap(x,'Put the book back to return it to its shelf.',w/2,h*.42+70,w-140,38);pn(x,w,h,'5')}),
+  pageCv(b,'l',()=>{})
+ ];
+ const inside=pageCv(b,'l',(x,w,h)=>{x.fillStyle=shade(b.c,.5);x.fillRect(0,0,w,h);x.fillStyle='#fbf5ea';x.fillRect(70,h*.25,w-140,h*.42);x.strokeStyle=b.c;x.lineWidth=4;x.strokeRect(86,h*.25+16,w-172,h*.42-32);x.fillStyle=b.c;x.textAlign='center';x.font='800 40px Fraunces, Georgia, serif';x.fillText('Ex libris',w/2,h*.25+100);x.fillStyle='#2b1d16';x.font='600 26px Inter, sans-serif';x.fillText('The A–Z library',w/2,h*.25+150);x.font='24px Inter, sans-serif';x.fillText('Shelf '+shelfCode,w/2,h*.25+192)});
+ const col=new THREE.MeshStandardMaterial({color:new THREE.Color(b.c).convertSRGBToLinear(),roughness:.6}),paper=new THREE.MeshStandardMaterial({map:edgeT,roughness:.9});
+ const std=cv=>new THREE.MeshStandardMaterial({map:tex(cv,1),roughness:.85});
+ const back=new THREE.Mesh(new THREE.BoxGeometry(W,H,cov),col);back.position.z=-T/2+cov/2;g.add(back);
+ const spine=new THREE.Mesh(new THREE.BoxGeometry(cov,H,T),b.mats[1]);spine.position.x=-W/2;g.add(spine);
+ const block=new THREE.Mesh(new THREE.BoxGeometry(W-.03,H-.04,T-2*cov),paper);block.position.x=.012;g.add(block);
+ const base=T/2-cov;
+ const cp=new THREE.Group();cp.position.set(-W/2,0,base);
+ const cm=new THREE.Mesh(new THREE.BoxGeometry(W,H,cov),[col,col,col,col,b.mats[4],std(inside)]);cm.position.set(W/2,0,cov/2);cp.add(cm);g.add(cp);
+ const leaves=[];const pw=W-.035,ph=H-.05,pg=new THREE.PlaneGeometry(pw,ph);
+ for(let i=0;i<3;i++){const p=new THREE.Group();p.position.set(-W/2,0,base+(3-i)*.004);
+  const f=new THREE.Mesh(pg,std(P[i*2]));f.position.x=pw/2+.004;p.add(f);
+  const bk=new THREE.Mesh(pg,std(P[i*2+1]));bk.rotation.y=Math.PI;bk.position.x=pw/2+.004;p.add(bk);
+  g.add(p);leaves.push(p)}
+ g.visible=false;b.g.add(g);
+ return{g,cp,leaves,base};
+}
+function ui(){$('#pv').disabled=busy||step<=1;$('#nx').disabled=busy||step>=4;$('#cl').disabled=busy}
+async function openBook(b){
+ if(reading||busy)return;busy=true;reading=b;hideTip();document.body.classList.add('reading');ui();
+ b.outT=.9;await wait(320);
+ pT=p;const d=cam.getWorldDirection(new THREE.Vector3()).setY(0).normalize(),tg=d.clone().cross(up);
+ const th=Math.tan(cam.fov*Math.PI/360),D=Math.max(1.06*b.W/(th*cam.aspect),b.H*.8/th)+.15;
+ b.viewP=cam.position.clone().addScaledVector(d,D).setY(cam.position.y-.02);b.viewX=tg;b.viewQ=basis(tg,up,d.clone().negate());
+ if(!b.art)b.art=buildArt(b);
+ veil.position.z=-(D+.35);veil.visible=true;
+ await Promise.all([tw(b,'fly',1,900),tw(veil.material,'opacity',.72,900)]);
+ b.box.visible=false;b.art.g.visible=true;busy=false;step=0;await go(1);
+}
+async function go(dv){
+ const b=reading;if(!b||busy)return;const n=step+dv;if(n<0||n>4)return;busy=true;ui();
+ const a=b.art;
+ if((step===0&&n===1)||(step===1&&n===0)){await Promise.all([tw(a.cp.rotation,'y',n?-Math.PI:0,1000),tw(b,'shift',n,1000)])}
+ else{const i=dv>0?step-1:n-1,p=a.leaves[i];
+  if(dv>0)p.position.z=a.base+.006+i*.004;
+  await tw(p.rotation,'y',dv>0?-Math.PI:0,750);
+  if(dv<0)p.position.z=a.base+(3-i)*.004}
+ step=n;busy=false;ui();
+}
+async function closeBook(){
+ const b=reading;if(!b||busy)return;busy=true;ui();
+ while(step>1){busy=false;await go(-1);busy=true}
+ if(step===1){busy=false;await go(-1);busy=true}
+ b.art.g.visible=false;b.box.visible=true;
+ await Promise.all([tw(b,'fly',0,800),tw(veil.material,'opacity',0,800)]);
+ veil.visible=false;b.outT=q&&b.match?.22:0;reading=null;busy=false;document.body.classList.remove('reading');
+}
+$('#nx').onclick=()=>go(1);$('#pv').onclick=()=>go(-1);$('#cl').onclick=closeBook;
+
+/* ---------- input ---------- */
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2();
+function pick(cx,cy){const r=R.domElement.getBoundingClientRect();mp.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);ray.setFromCamera(mp,cam);const h=ray.intersectObjects(hits,false)[0];return h?h.object.userData.b:null}
+let drag=null,hov=null;const tip=$('#tip');
+function hideTip(){tip.style.display='none';if(hov){hov.outT=q&&hov.match?.22:0;hov=null}app.classList.remove('pt')}
+app.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});app.setPointerCapture(e.pointerId);
+ if(pts.size===2){const [a,b]=[...pts.values()];pinch={d0:Math.hypot(a.x-b.x,a.y-b.y)||1,z0:zoomT};drag=null;hideTip();return}
+ drag={x:e.clientX,y:e.clientY,moved:0,p:pT,px:panX,py:panY}});
+const endPt=e=>{pts.delete(e.pointerId);if(pts.size<2&&pinch){pinch=null;drag=null}};
+app.addEventListener('pointercancel',e=>{endPt(e);drag=null});
+app.addEventListener('pointermove',e=>{
+ if(pts.has(e.pointerId))pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pinch&&pts.size===2){const [a,b]=[...pts.values()];setZoom(pinch.z0*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d0);return}
+ if(drag&&zoomT>1.05){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved=Math.max(drag.moved,Math.abs(dx),Math.abs(dy));if(drag.moved>6){const k=Math.tan(cam.fov*Math.PI/360)*2/innerHeight;panX=Math.max(-.7,Math.min(.7,drag.px+dx*k));panY=Math.max(-.6,Math.min(.5,drag.py+dy*k));app.classList.add('grab');hideTip()}return}
+ if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved=Math.max(drag.moved,Math.abs(dx),Math.abs(dy));if(!reading&&drag.moved>6){pT=Math.max(-4.5,Math.min(N-.6,drag.p-(dx+dy)*.012));app.classList.add('grab');hideTip()}return}
+ if(reading||e.pointerType!=='mouse')return;
+ const b=pick(e.clientX,e.clientY);
+ if(b!==hov){hideTip();if(b){hov=b;b.outT=.38;app.classList.add('pt');tip.innerHTML=`<b>${esc(b.t)}</b>${esc(b.a)}`;tip.style.display='block'}}
+ if(hov){tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px'}
+});
+app.addEventListener('pointerup',e=>{const wasPinch=!!pinch;endPt(e);if(wasPinch)return;const d=drag;drag=null;app.classList.remove('grab');if(d&&d.moved>6&&zoomT>1.05)return;if(d&&d.moved>6&&!reading)return;if(!d||d.moved>6)return;
+ if(reading){go(e.clientX<innerWidth/2?-1:1);return}
+ const b=pick(e.clientX,e.clientY);if(b)openBook(b)});
+app.addEventListener('pointerleave',()=>{if(!drag)hideTip()});
+app.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey||e.metaKey){setZoom(zoomT*Math.exp(-e.deltaY*.01));return}if(reading)return;pT=Math.max(-4.5,Math.min(N-.6,pT+(e.deltaY+e.deltaX)*.004));},{passive:false});
+document.addEventListener('keydown',e=>{if(e.target===$('#q'))return;
+ if(e.key==='+'||e.key==='='){setZoom(zoomT*1.25);return}if(e.key==='-'||e.key==='_'){setZoom(zoomT/1.25);return}if(e.key==='0'){setZoom(1);return}
+ if(reading){if(e.key==='Escape')closeBook();if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1);return}
+ if(e.key==='ArrowRight'||e.key==='ArrowDown')turnTo(Math.round(pT)+1);if(e.key==='ArrowLeft'||e.key==='ArrowUp')turnTo(Math.round(pT)-1)});
+
+/* ---------- loop ---------- */
+function size(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+let last=performance.now();const P=new THREE.Vector3(),Q=new THREE.Quaternion(),VP=new THREE.Vector3();
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ for(let i=tws.length-1;i>=0;i--){const t=tws[i],e=Math.min(1,(now-t.t0)/t.dur);t.o[t.p]=t.from+(t.to-t.from)*ease(e);if(e>=1){tws.splice(i,1);t.res()}}
+ p+=(pT-p)*(RM?1:1-Math.exp(-dt*3));
+ {const kz=RM?1:1-Math.exp(-dt*8);zoom+=(zoomT-zoom)*kz;if(zoomT<=1.05){panX*=1-kz;panY*=1-kz}
+  const f=2*Math.atan(Math.tan(36*Math.PI/180)/zoom)*180/Math.PI;if(Math.abs(f-cam.fov)>.01){cam.fov=f;cam.updateProjectionMatrix()}}
+ {const amp=Math.max(0,Math.min(1,1-Math.abs(pT-p)*.9)),s=-Math.cos(Math.PI*p)*amp,a=Math.abs(s),zb=-p*SEC;
+  cam.position.set(-s*.95,CY-a*.1,zb+3.0-a*1.95);cam.lookAt(VP.set(s*2.4,2.1-a*.95,zb-10+a*9.95));cam.rotateY(panX);cam.rotateX(panY)}
+ const kk=RM?1:1-Math.exp(-dt*4.5),ko=RM?1:1-Math.exp(-dt*10);
+ books.forEach(b=>{
+  if(now>=b.delay){b.curP.lerp(b.homeP,kk);b.curQ.slerp(b.homeQ,kk)}
+  b.out+=(b.outT-b.out)*ko;
+  P.copy(b.curP).addScaledVector(b.dir,-b.out*.5);
+  if(b.fly>0){VP.copy(b.viewP).addScaledVector(b.viewX,b.W/2*b.shift);P.lerp(VP,b.fly).y+=Math.sin(b.fly*Math.PI)*.25;Q.copy(b.curQ).slerp(b.viewQ,b.fly);b.g.quaternion.copy(Q)}
+  else b.g.quaternion.copy(b.curQ);
+  b.g.position.copy(P);
+ });
+ markBar();
+ R.render(S,cam);requestAnimationFrame(frame);
+}
+const fontsReady=Promise.race([Promise.all([document.fonts.load('800 40px Fraunces'),document.fonts.load('600 20px Inter')]),new Promise(r=>setTimeout(r,1500))]);
+fontsReady.then(()=>{
+ books.forEach(b=>{b.mats[1].map=tex(spineCv(b),1);b.mats[4].map=tex(coverCv(b),1)});
+ decor();layout(true);drawBar();setZoom(1);$('#load').remove();requestAnimationFrame(frame);
+});
+}
+}
+</script>
+</body>
+</html>
