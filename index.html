@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A–Z library</title>
-<meta name="claude:search" content="A 3D library hall in a grand baroque style: two storeys of wooden bookcases with a gallery balcony, a painted vaulted ceiling, a teal carpet down the middle, flickering candle chandeliers, reading tables with green lamps, antique globes, chairs and ladders. Scroll, drag or tap a letter to walk down the hall to the A to Z shelves, search by title or author, and reshelve by title or author while books fly to new places. Pinch, Ctrl-scroll or use the zoom buttons to zoom in and look around. Tapping a book pulls it off the shelf and opens it with turning pages.">
+<meta name="claude:search" content="A 3D library hall in a grand baroque style: two storeys of wooden bookcases with a gallery balcony, a painted vaulted ceiling, a teal carpet down the middle, flickering candle chandeliers, reading tables with green lamps, antique globes, chairs and ladders. Scroll, drag or tap a letter to walk down the hall to the A to Z shelves, search by title or author, and reshelve by title or author while books fly to new places. Pinch, Ctrl-scroll or use the zoom buttons to zoom in and look around. Add your own books with a form and they appear on the right shelf; the shelf includes classic and Mongolian books. Tapping a book pulls it off the shelf and opens it with turning pages.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;600&display=swap">
 <style>
@@ -48,6 +48,29 @@ body.reading #top *{pointer-events:none}
 #zm button{width:46px;height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(22,11,7,.72);color:var(--ink);font:700 22px Inter,sans-serif;cursor:pointer;display:grid;place-items:center}
 #zm #z0{font-size:14px}
 #zm button:disabled{opacity:.35;cursor:default}
+#add{font:600 15px Inter,sans-serif;min-height:46px;padding:0 16px;border-radius:12px;border:0;background:var(--acc);color:#2a1208;cursor:pointer}
+#rc #rm{background:#7a1b2c;color:#fbefe4}
+#addbg{position:fixed;inset:0;z-index:10;background:rgba(10,4,2,.7);display:grid;place-items:center;padding:16px;overflow-y:auto}
+#addbg[hidden]{display:none}
+#addf{background:#fbefe4;color:#2a1208;border-radius:18px;padding:22px;width:min(460px,100%);display:grid;gap:12px;box-shadow:0 30px 60px rgba(0,0,0,.5);-webkit-user-select:text;user-select:text}
+#addf h2{font:800 30px/1.05 Fraunces,Georgia,serif;margin:0;color:#7a1b2c}
+#addf label{display:grid;gap:4px;font-weight:600;font-size:14px}
+#addf small{font-weight:400;color:#7d6a5c}
+#addf input,#addf textarea{font:16px Inter,sans-serif;padding:10px 12px;min-height:44px;border-radius:10px;border:1px solid #d9c3a5;background:#fff;color:#2a1208;resize:vertical}
+#addf input:focus-visible,#addf textarea:focus-visible{outline:3px solid #e8b75a;outline-offset:1px}
+#addf .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+#fC{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
+#fC legend{font-weight:600;font-size:14px;margin-bottom:6px;padding:0}
+#fC label{display:block;width:44px;height:44px;border-radius:10px;cursor:pointer;position:relative}
+#fC input{position:absolute;opacity:0;inset:0;margin:0;min-height:0;cursor:pointer}
+#fC label:has(input:checked){outline:3px solid #2a1208;outline-offset:2px}
+#fC label:has(input:focus-visible){outline:3px solid #e8b75a;outline-offset:2px}
+#ferr{margin:0;color:#a61e2d;font-weight:600;font-size:14px;min-height:0}
+#ferr:empty{display:none}
+#addf .note{margin:0;font-size:13px;color:#7d6a5c}
+#addf .btns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+#addf .btns button{font:600 15px Inter,sans-serif;min-height:46px;padding:0 18px;border-radius:12px;border:0;cursor:pointer;background:#eadbc6;color:#2a1208}
+#addf .btns #fS{background:#7a1b2c;color:#fbefe4}
 #tip{position:fixed;z-index:4;pointer-events:none;background:#fbefe4;color:#2a1208;border-radius:10px;padding:6px 12px;font-size:14px;transform:translate(-50%,-130%);display:none;max-width:260px;box-shadow:0 8px 20px rgba(0,0,0,.4)}
 #tip b{font-family:Fraunces,serif;display:block;font-size:16px}
 #load{position:fixed;inset:0;display:grid;place-items:center;color:var(--soft);z-index:2}
@@ -65,11 +88,26 @@ body.reading #top *{pointer-events:none}
    <button id="gT" aria-pressed="true">By title</button>
    <button id="gA" aria-pressed="false">By author</button>
   </div>
+  <button id="add">+ Add a book</button>
  </div>
  <div id="chips" aria-live="polite"></div>
 </header>
 <div id="zm" role="group" aria-label="Zoom"><button id="zi" aria-label="Zoom in">+</button><button id="z0" aria-label="Reset zoom">1×</button><button id="zo" aria-label="Zoom out">−</button></div>
 <div id="tip"></div>
+<div id="addbg" hidden>
+ <form id="addf" novalidate aria-labelledby="addh">
+  <h2 id="addh">Add a book</h2>
+  <label>Title<input id="fT" maxlength="80" autocomplete="off"></label>
+  <label>Author<input id="fA" maxlength="60" autocomplete="off"></label>
+  <div class="two"><label>Year<input id="fY" maxlength="12" placeholder="1962" autocomplete="off"></label><label>Kind<input id="fG" maxlength="30" placeholder="Novel" autocomplete="off"></label></div>
+  <label>Short summary<textarea id="fD" maxlength="220" rows="3"></textarea></label>
+  <label>Themes <small>separated by commas</small><input id="fK" maxlength="80" placeholder="love, history" autocomplete="off"></label>
+  <fieldset id="fC"><legend>Cover colour</legend></fieldset>
+  <p id="ferr" role="alert"></p>
+  <p class="note">Your books are saved in this browser only.</p>
+  <div class="btns"><button type="button" id="fX">Cancel</button><button type="submit" id="fS">Put it on the shelf</button></div>
+ </form>
+</div>
 <footer id="bot">
  <p id="hint">Scroll or drag to walk · pinch or + − to zoom · tap a book to open it</p>
  <nav id="az" aria-label="Turn to letter"></nav>
@@ -77,6 +115,7 @@ body.reading #top *{pointer-events:none}
   <button id="pv">Previous page</button>
   <button id="nx">Next page</button>
   <button id="cl">Put it back</button>
+  <button id="rm" hidden>Remove from shelf</button>
  </div>
 </footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -140,11 +179,21 @@ const DATA=[
 ["The Xenia of Martial","Martial",85,"Poetry","Short Roman verses written as gift tags for presents at the winter festival.",["gifts","wit","Rome"]],
 ["The Yellow Wallpaper","Charlotte Perkins Gilman",1892,"Short story","A woman confined to a room for a rest cure begins to see shapes in the wallpaper.",["confinement","mind","freedom"]],
 ["Yeast","Charles Kingsley",1848,"Novel","A young squire questions the faith and politics of his time in rural England.",["reform","faith","class"]],
-["Zadig","Voltaire",1747,"Philosophical tale","A wise young man in ancient Babylon meets fortune and misfortune in turn.",["fate","wisdom","satire"]]
+["Zadig","Voltaire",1747,"Philosophical tale","A wise young man in ancient Babylon meets fortune and misfortune in turn.",["fate","wisdom","satire"]],
+["Монголын нууц товчоо","Зохиогч тодорхойгүй",1240,"Түүхэн сурвалж","Чингис хааны удам угсаа, амьдрал, Их Монгол Улс байгуулагдсан түүхийг өгүүлэх монголчуудын хамгийн эртний түүхэн зохиол.",["түүх","Чингис хаан","эх сурвалж"]],
+["Тунгалаг Тамир","Ч. Лодойдамба",1962,"Роман","Тамир голын хөндийд өрнөх, хувьсгалын үеийн хэдэн гэр бүлийн хувь заяаг өгүүлэх роман.",["хувьсгал","гэр бүл","нутаг"]],
+["Учиртай гурван толгой","Д. Нацагдорж",1934,"Жүжиг","Хоёр залуугийн хайр сэтгэл хуучин ёс заншил, ноёдын эрх мэдэлтэй мөргөлдсөн эмгэнэлт түүх. Дуурь болон тавигддаг.",["хайр","ёс заншил","эмгэнэл"]],
+["Миний нутаг","Д. Нацагдорж",1933,"Шүлэг","Монгол орны уул ус, тал нутгийн гоо үзэсгэлэнг магтсан алдарт шүлэг.",["эх орон","байгаль","хайр"]],
+["Хөх судар","В. Инжинаш","XIX зуун","Түүхэн роман","Юань улсын үеийн монголчуудын түүхийг өгүүлсэн монголын анхны түүхэн романуудын нэг.",["түүх","Юань","уран зохиол"]],
+["Үүрийн туяа","Б. Ринчен",1951,"Түүхэн роман","Монголын тусгаар тогтнолын төлөөх тэмцлийн үеийг харуулсан гурван боть түүхэн роман.",["тусгаар тогтнол","түүх","тэмцэл"]],
+["Гэсэр","Зохиогч тодорхойгүй","Эртний","Баатарлаг туульс","Хүмүүсийг зовлонгоос аврахаар тэнгэрээс бууж ирсэн баатар Гэсэр хааны тухай Төв Азийн алдарт туульс.",["баатар","туульс","ард түмэн"]],
+["Жангар","Зохиогч тодорхойгүй","Эртний","Баатарлаг туульс","Баатар Жангар хаан болон түүний баатрууд Бумбын орноо хамгаалсан тухай Ойрад монголчуудын туульс.",["баатар","туульс","эх орон"]]
 ];
 const sortT=t=>t.replace(/^(The|A|An) /,'');
 const sur=a=>{const p=a.split(' ');return p[p.length-1]};
-const yr=y=>y<0?(-y)+' BC':y<1000?'c. '+y+' AD':String(y);
+const yr=y=>typeof y!=='number'?String(y||''):y<0?(-y)+' BC':y<1000?'c. '+y+' AD':String(y);
+const CYR={А:'A',Б:'B',В:'V',Г:'G',Д:'D',Е:'Y',Ж:'J',З:'Z',И:'I',Й:'I',К:'K',Л:'L',М:'M',Н:'N',О:'O',Ө:'O',П:'P',Р:'R',С:'S',Т:'T',У:'U',Ү:'U',Ф:'F',Х:'H',Ц:'T',Ч:'C',Ш:'S',Щ:'S',Ы:'Y',Э:'E',Ю:'Y',Я:'Y'};
+const letterOf=s=>{for(const ch of String(s).toUpperCase().normalize('NFD')){if(ch>='A'&&ch<='Z')return ch;if(CYR[ch])return CYR[ch]}return 'A'};
 
 /* ---------- scene: a long baroque hall ---------- */
 const N=26,SEC=1.2,WALL=2.7,DEP=.9,FRONT=WALL-DEP,CY=1.25,SHELF=[-1.15,0.2,1.55],HALF=.5,KMIN=-4,KMAX=30,Z0=-KMIN*SEC+1.4,Z1=-KMAX*SEC-1.4,LEN=Z0-Z1,MID=(Z0+Z1)/2;
@@ -360,21 +409,26 @@ function coverCv(b){return mk(512,Math.round(512*b.H/b.W),(x,w,h)=>{
 const edgeCv=mk(64,256,(x,w,h)=>{x.fillStyle='#efe3cc';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=3){x.fillStyle=`rgba(120,90,60,${.08+(i%7)*.015})`;x.fillRect(i,0,1,h)}});
 const edgeT=tex(edgeCv);
 
-const books=DATA.map((r,i)=>{
- const b={t:r[0],a:r[1],y:r[2],ge:r[3],d:r[4],k:r[5],c:C[i%C.length],id:i,
-  T:.12+(i*37%9)*.011,H:.9+(i*53%7)*.04,W:.56+(i*29%5)*.025,out:0,outT:0,fly:0,shift:0,match:true,delay:0};
+const books=[],hits=[];let nextId=0;
+function makeBook(o){
+ const i=nextId++;
+ const b={...o,id:i,T:.12+(i*37%9)*.011,H:.9+(i*53%7)*.04,W:.56+(i*29%5)*.025,out:0,outT:0,fly:0,shift:0,match:true,delay:0};
  b.mats=[new THREE.MeshStandardMaterial({map:edgeT,roughness:.9}),new THREE.MeshStandardMaterial({map:tex(spineCv(b),1),roughness:.55}),
   new THREE.MeshStandardMaterial({map:edgeT,roughness:.9}),new THREE.MeshStandardMaterial({map:edgeT,roughness:.9}),
   new THREE.MeshStandardMaterial({map:tex(coverCv(b),1),roughness:.55}),new THREE.MeshStandardMaterial({color:new THREE.Color(b.c).convertSRGBToLinear(),roughness:.6})];
  b.g=new THREE.Group();b.box=new THREE.Mesh(new THREE.BoxGeometry(b.W,b.H,b.T),b.mats);b.box.userData.b=b;b.g.add(b.box);S.add(b.g);
  b.curP=new THREE.Vector3();b.curQ=new THREE.Quaternion();b.homeP=new THREE.Vector3();b.homeQ=new THREE.Quaternion();
- return b;
-});
-const hits=books.map(b=>b.box);
+ books.push(b);hits.push(b.box);return b;
+}
+DATA.forEach(r=>makeBook({t:r[0],a:r[1],y:r[2],ge:r[3],d:r[4],k:r[5],c:C[nextId%C.length]}));
+const MINE='lib3d-mine';
+let mineRows=[];try{mineRows=JSON.parse(localStorage.getItem(MINE)||'[]')}catch(e){}
+(Array.isArray(mineRows)?mineRows:[]).forEach(o=>{if(o&&typeof o.t==='string'&&typeof o.a==='string')makeBook({t:o.t.slice(0,80),a:o.a.slice(0,60),y:o.y,ge:String(o.ge||'').slice(0,30),d:String(o.d||'').slice(0,220),k:Array.isArray(o.k)?o.k.map(String).slice(0,5):[],c:/^#[0-9a-f]{6}$/i.test(o.c)?o.c:C[0],mine:true})});
+function saveMine(){try{localStorage.setItem(MINE,JSON.stringify(books.filter(b=>b.mine).map(b=>({t:b.t,a:b.a,y:b.y,ge:b.ge,d:b.d,k:b.k,c:b.c}))));return true}catch(e){return false}}
 
 /* layout */
 let by='t';try{by=localStorage.getItem('lib3d-by')||'t'}catch(e){}
-const key=b=>(by==='t'?sortT(b.t):sur(b.a)).toUpperCase().normalize('NFD')[0];
+const key=b=>letterOf(by==='t'?sortT(b.t):sur(b.a));
 let bays={};
 function layout(first){
  bays={};
@@ -426,7 +480,7 @@ function search(){
  turnTo(srt[0].bay);
 }
 $('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();search()});
-$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const bk=books[b.dataset.id];turnTo(bk.bay);setTimeout(()=>openBook(bk),RM?0:650)});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const bk=books.find(x=>x.id==b.dataset.id);if(!bk)return;turnTo(bk.bay);setTimeout(()=>openBook(bk),RM?0:650)});
 $('#az').addEventListener('click',e=>{e.preventDefault();const a=e.target.closest('a');if(a)turnTo(+a.dataset.i)});
 function setBy(v){if(v===by||reading)return;by=v;try{localStorage.setItem('lib3d-by',v)}catch(e){}$('#gT').setAttribute('aria-pressed',by==='t');$('#gA').setAttribute('aria-pressed',by==='a');layout(false);search()}
 $('#zi').onclick=()=>setZoom(zoomT*1.4);$('#zo').onclick=()=>setZoom(zoomT/1.4);$('#z0').onclick=()=>setZoom(1);
@@ -449,10 +503,10 @@ const pn=(x,w,h,n)=>{x.fillStyle='#9a8576';x.font='22px Inter, sans-serif';x.tex
 function buildArt(b){
  const {W,H,T}=b,cov=.018,g=new THREE.Group(),shelfCode=key(b)+'-'+String(100+b.id*7).slice(-3);
  const P=[
-  pageCv(b,'r',(x,w,h)=>{x.textAlign='center';x.fillStyle='#7a1b2c';x.font='800 46px Fraunces, Georgia, serif';let y=wrap(x,b.t,w/2,h*.3,w-120,54,4);x.fillStyle='#e8b75a';x.fillRect(w/2-30,y,60,4);x.fillStyle='#2b1d16';x.font='600 34px Inter, sans-serif';x.fillText(b.a,w/2,y+64);x.fillStyle='#7d6a5c';x.font='30px Inter, sans-serif';x.fillText(b.ge+' · '+yr(b.y),w/2,y+102);pn(x,w,h,'1')}),
-  pageCv(b,'l',(x,w,h)=>{head(x,'The story',110);x.font='36px Inter, sans-serif';wrap(x,b.d,56,200,w-112,52);pn(x,w,h,'2')}),
+  pageCv(b,'r',(x,w,h)=>{x.textAlign='center';x.fillStyle='#7a1b2c';x.font='800 46px Fraunces, Georgia, serif';let y=wrap(x,b.t,w/2,h*.3,w-120,54,4);x.fillStyle='#e8b75a';x.fillRect(w/2-30,y,60,4);x.fillStyle='#2b1d16';x.font='600 34px Inter, sans-serif';x.fillText(b.a,w/2,y+64);x.fillStyle='#7d6a5c';x.font='30px Inter, sans-serif';x.fillText([b.ge,yr(b.y)].filter(Boolean).join(' · '),w/2,y+102);pn(x,w,h,'1')}),
+  pageCv(b,'l',(x,w,h)=>{head(x,'The story',110);x.font='36px Inter, sans-serif';wrap(x,b.d||'No summary yet.',56,200,w-112,52);pn(x,w,h,'2')}),
   pageCv(b,'r',(x,w,h)=>{head(x,'Themes',110);let X=56,Y=170;x.font='600 32px Inter, sans-serif';b.k.forEach(k=>{const tw=x.measureText(k).width+40;if(X+tw>w-56){X=56;Y+=64}x.fillStyle='#f1e1c4';x.beginPath();x.roundRect?x.roundRect(X,Y,tw,56,28):x.rect(X,Y,tw,56);x.fill();x.fillStyle='#2b1d16';x.textAlign='left';x.fillText(k,X+20,Y+39);X+=tw+12});x.font='32px Inter, sans-serif';x.fillStyle='#2b1d16';wrap(x,`Shelved in bay ${key(b)}, ${by==='t'?'by title':'by author'}.`,56,Y+120,w-112,40);pn(x,w,h,'3')}),
-  pageCv(b,'l',(x,w,h)=>{head(x,'Shelf card',110);x.font='29px Inter, sans-serif';[['Author',b.a],['Published',yr(b.y)],['Kind',b.ge],['Shelf',shelfCode],['Status','On the shelf']].forEach(([k,v],i)=>{const y=190+i*66;x.fillStyle='#9a8576';x.textAlign='left';x.fillText(k,56,y);x.fillStyle='#2b1d16';x.font='600 29px Inter, sans-serif';wrap(x,v,210,y,w-266,32,1);x.font='29px Inter, sans-serif';x.fillStyle='#e6d6bd';x.fillRect(56,y+22,w-112,2)});pn(x,w,h,'4')}),
+  pageCv(b,'l',(x,w,h)=>{head(x,'Shelf card',110);x.font='29px Inter, sans-serif';[['Author',b.a],['Published',yr(b.y)||'—'],['Kind',b.ge||'—'],['Shelf',shelfCode],['Status','On the shelf']].forEach(([k,v],i)=>{const y=190+i*66;x.fillStyle='#9a8576';x.textAlign='left';x.fillText(k,56,y);x.fillStyle='#2b1d16';x.font='600 29px Inter, sans-serif';wrap(x,v,210,y,w-266,32,1);x.font='29px Inter, sans-serif';x.fillStyle='#e6d6bd';x.fillRect(56,y+22,w-112,2)});pn(x,w,h,'4')}),
   pageCv(b,'r',(x,w,h)=>{x.textAlign='center';x.fillStyle='#7a1b2c';x.font='800 56px Fraunces, Georgia, serif';x.fillText('The end',w/2,h*.42);x.fillStyle='#2b1d16';x.font='32px Inter, sans-serif';wrap(x,'Put the book back to return it to its shelf.',w/2,h*.42+70,w-140,38);pn(x,w,h,'5')}),
   pageCv(b,'l',()=>{})
  ];
@@ -473,7 +527,7 @@ function buildArt(b){
  g.visible=false;b.g.add(g);
  return{g,cp,leaves,base};
 }
-function ui(){$('#pv').disabled=busy||step<=1;$('#nx').disabled=busy||step>=4;$('#cl').disabled=busy}
+function ui(){$('#rm').hidden=!(reading&&reading.mine);$('#rm').disabled=busy;$('#pv').disabled=busy||step<=1;$('#nx').disabled=busy||step>=4;$('#cl').disabled=busy}
 async function openBook(b){
  if(reading||busy)return;busy=true;reading=b;hideTip();document.body.classList.add('reading');ui();
  b.outT=.9;await wait(320);
@@ -505,6 +559,37 @@ async function closeBook(){
 }
 $('#nx').onclick=()=>go(1);$('#pv').onclick=()=>go(-1);$('#cl').onclick=closeBook;
 
+/* ---------- your own books ---------- */
+$('#fC').insertAdjacentHTML('beforeend',C.map((c,i)=>`<label style="background:${c}" title="Colour ${i+1}"><input type="radio" name="fc" value="${c}" aria-label="Colour ${i+1}"${i?'':' checked'}></label>`).join(''));
+function openAdd(){if(reading)return;hideTip();$('#addf').reset();$('#ferr').textContent='';$('#addbg').hidden=false;$('#fT').focus()}
+function closeAdd(){$('#addbg').hidden=true;$('#add').focus()}
+$('#add').onclick=openAdd;$('#fX').onclick=closeAdd;
+$('#addbg').addEventListener('click',e=>{if(e.target===$('#addbg'))closeAdd()});
+$('#addf').addEventListener('submit',e=>{
+ e.preventDefault();
+ const t=$('#fT').value.trim(),a=$('#fA').value.trim(),yv=$('#fY').value.trim();
+ if(!t){$('#ferr').textContent='Please give the book a title.';$('#fT').focus();return}
+ if(!a){$('#ferr').textContent='Please add the author (or "Unknown").';$('#fA').focus();return}
+ const c=(document.querySelector('#fC input:checked')||{}).value||C[0];
+ const b=makeBook({t,a,y:/^-?\d{1,4}$/.test(yv)?+yv:yv,ge:$('#fG').value.trim(),d:$('#fD').value.trim(),k:$('#fK').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,5),c,mine:true});
+ const fw=cam.getWorldDirection(new THREE.Vector3());
+ b.curP.copy(cam.position).addScaledVector(fw,1.6).setY(cam.position.y+.6);b.curQ.copy(cam.quaternion);
+ layout(false);b.delay=0;search();turnTo(b.bay);
+ const ok=saveMine();closeAdd();
+ $('#chips').innerHTML=`<p>${ok?'Added':'Added for now (this browser could not save it)'}: “${esc(t)}” is on shelf ${esc(key(b))}.</p>`;
+});
+let rmArm=0;
+$('#rm').onclick=async()=>{
+ const btn=$('#rm');
+ if(!rmArm){btn.textContent='Tap again to remove';rmArm=setTimeout(()=>{rmArm=0;btn.textContent='Remove from shelf'},3000);return}
+ clearTimeout(rmArm);rmArm=0;btn.textContent='Remove from shelf';
+ const b=reading;if(!b||!b.mine)return;
+ await closeBook();
+ S.remove(b.g);books.splice(books.indexOf(b),1);hits.splice(hits.indexOf(b.box),1);
+ saveMine();layout(false);search();
+ $('#chips').innerHTML=`<p>Removed “${esc(b.t)}” from the shelf.</p>`;
+};
+
 /* ---------- input ---------- */
 const ray=new THREE.Raycaster(),mp=new THREE.Vector2();
 function pick(cx,cy){const r=R.domElement.getBoundingClientRect();mp.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);ray.setFromCamera(mp,cam);const h=ray.intersectObjects(hits,false)[0];return h?h.object.userData.b:null}
@@ -530,7 +615,7 @@ app.addEventListener('pointerup',e=>{const wasPinch=!!pinch;endPt(e);if(wasPinch
  const b=pick(e.clientX,e.clientY);if(b)openBook(b)});
 app.addEventListener('pointerleave',()=>{if(!drag)hideTip()});
 app.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey||e.metaKey){setZoom(zoomT*Math.exp(-e.deltaY*.01));return}if(reading)return;pT=Math.max(-4.5,Math.min(N-.6,pT+(e.deltaY+e.deltaX)*.004));},{passive:false});
-document.addEventListener('keydown',e=>{if(e.target===$('#q'))return;
+document.addEventListener('keydown',e=>{if(!$('#addbg').hidden){if(e.key==='Escape')closeAdd();return}if(e.target.closest&&e.target.closest('input,textarea,select'))return;
  if(e.key==='+'||e.key==='='){setZoom(zoomT*1.25);return}if(e.key==='-'||e.key==='_'){setZoom(zoomT/1.25);return}if(e.key==='0'){setZoom(1);return}
  if(reading){if(e.key==='Escape')closeBook();if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1);return}
  if(e.key==='ArrowRight'||e.key==='ArrowDown')turnTo(Math.round(pT)+1);if(e.key==='ArrowLeft'||e.key==='ArrowUp')turnTo(Math.round(pT)-1)});
